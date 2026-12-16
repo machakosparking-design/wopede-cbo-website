@@ -1,12 +1,14 @@
-# WOPEDE CBO Website — Source Code, Blog & `/admin` CMS
+# WOPEDE CBO Website — Source Code, Blog & Custom Email/Password `/admin`
 
-Modernized React 18 + Vite + Tailwind CSS codebase for **Women for Peace and Development CBO (WOPEDE)**, configured for zero-cost global hosting on **Cloudflare Pages** with a **GitHub-backed `/admin` Blog CMS**.
+Modernized React 18 + Vite + Tailwind CSS codebase for **Women for Peace and Development CBO (WOPEDE)**, configured for zero-cost hosting on **Cloudflare Pages** with a custom **Email + Password `/admin` Blog Manager** backed by GitHub.
 
 ## Features Included
-* **Full Website Pages**: Home, About, Programs, Products, Blog (`/blog`, `/blog/:slug`), Impact, Gallery, Partners, Contact.
-* **Built-in Blog & SEO Engine**: Markdown posts stored in `content/blog/*.md` with dynamic Open Graph meta tags (`SeoHead.jsx`), automatic `sitemap.xml` generation on build, and social share buttons (Facebook, X, LinkedIn, WhatsApp).
-* **Free `/admin` CMS**: Sveltia CMS (`public/admin/`) backed by GitHub + Cloudflare Pages Functions (`functions/api/auth.js`, `functions/api/callback.js`) — **KES 0/month server cost**.
-* **Cloudflare Performance & Security**: Security headers and asset caching via `public/_headers`, SPA routing via `public/_redirects`, lazy-loaded images, and ARIA accessibility fixes.
+* **Full Website Pages**: Home, About, Programs, Products, Blog (`/blog`, `/blog/:slug`), Admin (`/admin`), Impact, Gallery, Partners, Contact.
+* **Custom Email + Password `/admin` Portal**: Built directly in React (`src/pages/Admin.jsx`) and secured by Cloudflare Pages Functions (`functions/api/login.js`, `logout.js`, `session.js`, `posts.js`, `upload.js`) using PBKDF2-SHA256 password hashing and HMAC-SHA256 `HttpOnly` session cookies.
+* **Free GitHub Storage**: Creating, editing, deleting blog posts and uploading cover images commits directly to GitHub (`content/blog/*.md` and `public/assets/blog/`) with **KES 0/month server cost**.
+* **SEO & Performance**: Dynamic Open Graph meta tags (`SeoHead.jsx`), automatic `sitemap.xml` generation on build, Cloudflare security & caching headers (`public/_headers`), lazy-loaded images, and ARIA accessibility fixes.
+
+---
 
 ## Deploying on Cloudflare Pages
 1. Connect repository `machakosparking-design/wopede-cbo-website` in **Cloudflare Workers & Pages**.
@@ -14,13 +16,28 @@ Modernized React 18 + Vite + Tailwind CSS codebase for **Women for Peace and Dev
 3. Set **Build command**: `npm run build`
 4. Set **Build output directory**: `dist`
 
-## Enabling `/admin` GitHub Login (100% Free, 2-Minute Setup)
-1. On GitHub, go to **Settings > Developer settings > OAuth Apps > New OAuth App**:
-   * **Application name**: `WOPEDE CMS`
-   * **Homepage URL**: `https://www.wopedecbo.org`
-   * **Authorization callback URL**: `https://www.wopedecbo.org/api/callback` *(or your `*.pages.dev/api/callback` URL if testing first)*
-2. Copy the **Client ID** and generate a **Client Secret**.
-3. In **Cloudflare Pages > Settings > Environment variables**, add:
-   * `GITHUB_CLIENT_ID`
-   * `GITHUB_CLIENT_SECRET`
-4. Redeploy once, then visit `https://www.wopedecbo.org/admin` and click **Sign in with GitHub** to write and publish blogs directly!
+---
+
+## Enabling Email + Password `/admin` Login (100% Free, 2-Minute Setup)
+
+### Step 1: Generate Your Password Hash & Session Secret
+Run this command locally inside `wopede_source`:
+```bash
+node scripts/generate-admin-secrets.mjs
+```
+It will ask for your chosen password and print `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH`, and `AUTH_SECRET`.
+
+### Step 2: Create a GitHub Fine-Grained Token
+1. Go to **GitHub > Settings > Developer settings > Personal access tokens > Fine-grained tokens > Generate new token**.
+2. Under **Repository access**, select **Only select repositories** -> choose `machakosparking-design/wopede-cbo-website`.
+3. Under **Repository permissions**, set **Contents** to **Read and write**.
+4. Generate and copy the token.
+
+### Step 3: Add Environment Variables in Cloudflare Pages
+In **Cloudflare Pages > Settings > Environment variables** (Production & Preview), add:
+* `ADMIN_EMAIL` = `soudfuad103@gmail.com`
+* `ADMIN_PASSWORD_HASH` = *(generated in Step 1)*
+* `AUTH_SECRET` = *(generated in Step 1)*
+* `GITHUB_TOKEN` = *(created in Step 2)*
+
+Redeploy once in Cloudflare Pages, then visit `/admin` and log in with `soudfuad103@gmail.com` and your password!

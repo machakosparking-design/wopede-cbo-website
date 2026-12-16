@@ -19,6 +19,7 @@ export default function SeoHead({
   path = '/',
   image = '/assets/logo.png',
   type = 'website',
+  noIndex = false,
 }) {
   useEffect(() => {
     const fullTitle = title.includes('WOPEDE') ? title : `${title} | WOPEDE CBO`;
@@ -28,6 +29,13 @@ export default function SeoHead({
       : `${SITE_URL}${image.startsWith('/') ? image : `/${image}`}`;
 
     document.title = fullTitle;
+
+    let robotsTag = document.querySelector('meta[name="robots"]');
+    if (noIndex) {
+      setMetaTag('meta[name="robots"]', 'name', 'robots', 'noindex, nofollow');
+    } else if (robotsTag) {
+      robotsTag.remove();
+    }
 
     if (description) {
       setMetaTag('meta[name="description"]', 'name', 'description', description);

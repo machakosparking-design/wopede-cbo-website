@@ -1,4 +1,2 @@
-# Cloudflare Pages routing rules
-/admin      /admin/index.html   200
-/admin/     /admin/index.html   200
-/*          /index.html         200
+# Cloudflare Pages SPA rewrite rule (Pages Functions under /api/* run automatically before this)
+/*    /index.html   200
