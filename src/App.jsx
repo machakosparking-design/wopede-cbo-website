@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import Navbar from './components/Navbar';
@@ -14,8 +14,9 @@ import Partners from './pages/Partners';
 import Contact from './pages/Contact';
 import Blog from './pages/Blog';
 import BlogPost from './pages/BlogPost';
-import Admin from './pages/Admin';
 import NotFound from './pages/NotFound';
+
+const Admin = lazy(() => import('./pages/Admin'));
 
 const queryClient = new QueryClient();
 
@@ -33,7 +34,14 @@ export default function App() {
               <Route path="/products" element={<Products />} />
               <Route path="/blog" element={<Blog />} />
               <Route path="/blog/:slug" element={<BlogPost />} />
-              <Route path="/admin" element={<Admin />} />
+              <Route
+                path="/admin"
+                element={
+                  <Suspense fallback={<div className="pt-32 text-center text-sm text-gray-500">Loading Blog Studio...</div>}>
+                    <Admin />
+                  </Suspense>
+                }
+              />
               <Route path="/gallery" element={<Gallery />} />
               <Route path="/impact" element={<Impact />} />
               <Route path="/partners" element={<Partners />} />

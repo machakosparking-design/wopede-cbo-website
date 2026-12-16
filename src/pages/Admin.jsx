@@ -16,14 +16,14 @@ import {
   CheckCircle2,
   AlertCircle,
   Loader2,
-  Bold,
-  Italic,
-  Heading2,
-  List,
-  Link2,
-  ImagePlus,
+  PanelLeftClose,
+  PanelLeftOpen,
+  X,
+  Calendar,
+  User,
 } from 'lucide-react';
 import SeoHead from '../components/SeoHead';
+import RichTextEditor from '../components/RichTextEditor';
 
 const CATEGORIES = [
   'Vocational Training',
@@ -72,19 +72,18 @@ export default function Admin() {
   const [posts, setPosts] = useState([]);
   const [loadingPosts, setLoadingPosts] = useState(false);
   const [editingPost, setEditingPost] = useState(createEmptyPost);
+  const [editorPostKey, setEditorPostKey] = useState('new-0');
   const [slugTouched, setSlugTouched] = useState(false);
-  const [editorTab, setEditorTab] = useState('write');
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [previewOpen, setPreviewOpen] = useState(false);
 
   const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState(false);
-  const [uploadingInline, setUploadingInline] = useState(false);
+  const [uploadingCover, setUploadingCover] = useState(false);
   const [localPreviewMap, setLocalPreviewMap] = useState({});
   const [statusMessage, setStatusMessage] = useState(null);
   const [errorMessage, setErrorMessage] = useState(null);
 
-  const fileInputRef = useRef(null);
-  const inlineFileInputRef = useRef(null);
-  const contentRef = useRef(null);
+  const coverInputRef = useRef(null);
 
   useEffect(() => {
     checkSession();
@@ -116,9 +115,11 @@ export default function Admin() {
       const res = await fetch('/api/posts', { credentials: 'include' });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to load blog posts.');
-      setPosts(data.posts || []);
-      if (data.posts?.length > 0 && !editingPost.title && !editingPost.sha) {
-        setEditingPost(data.posts[0]);
+      const loaded = data.posts || [];
+      setPosts(loaded);
+      if (loaded.length > 0 && !editingPost.title && !editingPost.sha) {
+        setEditingPost(loaded[0]);
+        setEditorPostKey(`${loaded[0].slug}-${loaded[0].sha || '0'}`);
         setSlugTouched(true);
       }
     } catch (err) {
@@ -161,22 +162,23 @@ export default function Admin() {
     setAuthenticated(false);
     setPosts([]);
     setEditingPost(createEmptyPost());
+    setEditorPostKey(`new-${Date.now()}`);
     setStatusMessage(null);
     setErrorMessage(null);
   }
 
   function handleSelectNew() {
     setEditingPost(createEmptyPost());
+    setEditorPostKey(`new-${Date.now()}`);
     setSlugTouched(false);
-    setEditorTab('write');
     setStatusMessage(null);
     setErrorMessage(null);
   }
 
   function handleSelectPost(post) {
     setEditingPost({ ...post });
+    setEditorPostKey(`${post.slug}-${post.sha || Date.now()}`);
     setSlugTouched(true);
-    setEditorTab('write');
     setStatusMessage(null);
     setErrorMessage(null);
   }
@@ -211,72 +213,48 @@ export default function Admin() {
     if (!res.ok) throw new Error(data.error || 'Image upload failed.');
 
     setLocalPreviewMap((prev) => ({ ...prev, [data.url]: dataUrl }));
-    return data;
+    return { ...data, previewUrl: dataUrl };
   }
 
-  async function handleImageUpload(e) {
+  async function handleCoverUpload(e) {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    setUploading(true);
+    setUploadingCover(true);
     setErrorMessage(null);
     setStatusMessage(null);
 
     try {
       const data = await uploadImageFile(file);
       setEditingPost((prev) => ({ ...prev, coverImage: data.url }));
-      setStatusMessage(`Uploaded cover image ${data.filename} to GitHub (${data.url}).`);
+      setStatusMessage(`Uploaded cover image ${data.filename}.`);
     } catch (err) {
       setErrorMessage(err.message);
     } finally {
-      setUploading(false);
-      if (fileInputRef.current) fileInputRef.current.value = '';
+      setUploadingCover(false);
+      if (coverInputRef.current) coverInputRef.current.value = '';
     }
   }
 
-  async function handleInlineImageUpload(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    setUploadingInline(true);
+  async function handleInlineUpload(file) {
     setErrorMessage(null);
-    setStatusMessage(null);
-
     try {
       const data = await uploadImageFile(file);
-      const altText = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ') || 'WOPEDE story image';
-      const markdownImage = `\n![${altText}](${data.url})\n`;
-      const textarea = contentRef.current;
-
-      if (textarea) {
-        const start = textarea.selectionStart ?? (editingPost.content || '').length;
-        const end = textarea.selectionEnd ?? start;
-        const text = editingPost.content || '';
-        const nextContent = text.slice(0, start) + markdownImage + text.slice(end);
-        setEditingPost((prev) => ({ ...prev, content: nextContent }));
-        setTimeout(() => {
-          textarea.focus();
-          const cursor = start + markdownImage.length;
-          textarea.setSelectionRange(cursor, cursor);
-        }, 0);
-      } else {
-        setEditingPost((prev) => ({
-          ...prev,
-          content: `${prev.content || ''}${markdownImage}`,
-        }));
-      }
-
-      setStatusMessage(`Uploaded & inserted ${data.filename} into the article body.`);
+      setStatusMessage(`Uploaded & inserted ${data.filename} into your story.`);
+      return data;
     } catch (err) {
       setErrorMessage(err.message);
-    } finally {
-      setUploadingInline(false);
-      if (inlineFileInputRef.current) inlineFileInputRef.current.value = '';
+      return null;
     }
   }
 
   async function handleSavePost(e) {
     e.preventDefault();
+    if (!editingPost.content?.trim()) {
+      setErrorMessage('Please write your article content before saving.');
+      return;
+    }
+
     setSaving(true);
     setErrorMessage(null);
     setStatusMessage(null);
@@ -304,7 +282,7 @@ export default function Admin() {
 
       setStatusMessage(
         savedPost.published
-          ? 'Published to GitHub! Cloudflare Pages is rebuilding and your post will go live in ~20–30 seconds.'
+          ? 'Published to GitHub! Cloudflare Pages is rebuilding and your story will go live in ~20–30 seconds.'
           : 'Saved as draft in GitHub.'
       );
     } catch (err) {
@@ -331,28 +309,15 @@ export default function Admin() {
       const remaining = posts.filter((p) => p.slug !== post.slug);
       setPosts(remaining);
       if (editingPost.slug === post.slug) {
-        setEditingPost(remaining[0] || createEmptyPost());
+        const nextPost = remaining[0] || createEmptyPost();
+        setEditingPost(nextPost);
+        setEditorPostKey(remaining[0] ? `${nextPost.slug}-${nextPost.sha || '0'}` : `new-${Date.now()}`);
         setSlugTouched(Boolean(remaining[0]));
       }
       setStatusMessage(`Deleted "${post.title}". Cloudflare Pages will redeploy shortly.`);
     } catch (err) {
       setErrorMessage(err.message);
     }
-  }
-
-  function insertMarkdown(prefix, suffix = '') {
-    const textarea = contentRef.current;
-    if (!textarea) return;
-    const start = textarea.selectionStart;
-    const end = textarea.selectionEnd;
-    const text = editingPost.content || '';
-    const selected = text.slice(start, end) || 'text';
-    const nextContent = text.slice(0, start) + prefix + selected + suffix + text.slice(end);
-    setEditingPost((prev) => ({ ...prev, content: nextContent }));
-    setTimeout(() => {
-      textarea.focus();
-      textarea.setSelectionRange(start + prefix.length, start + prefix.length + selected.length);
-    }, 0);
   }
 
   const previewHtml = useMemo(() => {
@@ -389,10 +354,10 @@ export default function Admin() {
               <Lock className="w-6 h-6" />
             </div>
             <h1 className="text-2xl font-extrabold text-gray-900 dark:text-white">
-              WOPEDE Blog Admin
+              WOPEDE Blog Studio
             </h1>
             <p className="text-sm text-gray-600 dark:text-gray-400">
-              Sign in with your administrator email and password to write and publish blog stories.
+              Sign in with your administrator email and password to write and publish stories.
             </p>
           </div>
 
@@ -465,7 +430,7 @@ export default function Admin() {
                   <span>Signing in...</span>
                 </>
               ) : (
-                <span>Sign In to Blog Manager</span>
+                <span>Sign In to Blog Studio</span>
               )}
             </button>
           </form>
@@ -475,43 +440,63 @@ export default function Admin() {
   }
 
   return (
-    <div className="pt-28 pb-20 min-h-screen bg-slate-50 dark:bg-gray-900">
-      <SeoHead title="Blog Manager" path="/admin" noIndex />
+    <div className="pt-24 pb-20 min-h-screen bg-slate-100/70 dark:bg-gray-950">
+      <SeoHead title="Blog Studio" path="/admin" noIndex />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-        {/* Top Admin Bar */}
-        <div className="bg-white dark:bg-gray-800 rounded-2xl p-5 border border-gray-100 dark:border-gray-700 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-extrabold text-gray-900 dark:text-white">
-              WOPEDE Blog Content Manager
-            </h1>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-              Signed in as <span className="font-semibold text-blue-600 dark:text-blue-400">{adminEmail}</span> · Stored on GitHub &amp; hosted free on Cloudflare Pages
-            </p>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
+        {/* Top Studio Bar */}
+        <div className="bg-white dark:bg-gray-900 rounded-2xl px-5 py-4 border border-gray-200/80 dark:border-gray-800 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center space-x-3">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen((prev) => !prev)}
+              aria-label={sidebarOpen ? 'Hide articles sidebar' : 'Show articles sidebar'}
+              title={sidebarOpen ? 'Focus mode (hide sidebar)' : 'Show articles list'}
+              className="p-2.5 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-700"
+            >
+              {sidebarOpen ? <PanelLeftClose className="w-5 h-5" /> : <PanelLeftOpen className="w-5 h-5" />}
+            </button>
+            <div>
+              <h1 className="text-lg sm:text-xl font-extrabold text-gray-900 dark:text-white">
+                WOPEDE Publishing Studio
+              </h1>
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                Signed in as <span className="font-semibold text-blue-600 dark:text-blue-400">{adminEmail}</span>
+              </p>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={handleSelectNew}
-              className="inline-flex items-center space-x-1.5 px-4 py-2.5 min-h-[44px] rounded-xl text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700"
+              className="inline-flex items-center space-x-1.5 px-4 py-2 min-h-[40px] rounded-xl text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 shadow-xs"
             >
               <Plus className="w-4 h-4" />
-              <span>New Post</span>
+              <span>New Story</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setPreviewOpen(true)}
+              className="inline-flex items-center space-x-1.5 px-4 py-2 min-h-[40px] rounded-xl text-sm font-semibold text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700"
+            >
+              <Eye className="w-4 h-4" />
+              <span>Preview</span>
             </button>
 
             <Link
               to="/blog"
-              className="inline-flex items-center space-x-1.5 px-4 py-2.5 min-h-[44px] rounded-xl text-sm font-semibold text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600"
+              className="inline-flex items-center space-x-1.5 px-4 py-2 min-h-[40px] rounded-xl text-sm font-semibold text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700"
             >
               <ExternalLink className="w-4 h-4" />
-              <span>View Blog</span>
+              <span>Live Blog</span>
             </Link>
 
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center space-x-1.5 px-4 py-2.5 min-h-[44px] rounded-xl text-sm font-semibold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 hover:bg-red-100 dark:hover:bg-red-900/40"
+              className="inline-flex items-center space-x-1.5 px-3.5 py-2 min-h-[40px] rounded-xl text-sm font-semibold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 hover:bg-red-100 dark:hover:bg-red-900/40"
             >
               <LogOut className="w-4 h-4" />
               <span>Sign Out</span>
@@ -534,367 +519,349 @@ export default function Admin() {
           </div>
         )}
 
-        {/* Main Workspace Grid */}
+        {/* Studio Workspace */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left Sidebar: Existing Articles */}
-          <aside className="lg:col-span-4 bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm overflow-hidden">
-            <div className="p-4 border-b border-gray-100 dark:border-gray-700 flex items-center justify-between">
-              <h2 className="font-bold text-sm uppercase tracking-wider text-gray-700 dark:text-gray-200 flex items-center space-x-2">
-                <FileText className="w-4 h-4 text-blue-600" />
-                <span>All Articles ({posts.length})</span>
-              </h2>
-              {loadingPosts && <Loader2 className="w-4 h-4 animate-spin text-blue-600" />}
-            </div>
+          {/* Collapsible Articles Drawer */}
+          {sidebarOpen && (
+            <aside className="lg:col-span-4 xl:col-span-3 bg-white dark:bg-gray-900 rounded-2xl border border-gray-200/80 dark:border-gray-800 shadow-xs overflow-hidden">
+              <div className="p-4 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between">
+                <h2 className="font-bold text-xs uppercase tracking-wider text-gray-600 dark:text-gray-300 flex items-center space-x-2">
+                  <FileText className="w-4 h-4 text-blue-600" />
+                  <span>Stories ({posts.length})</span>
+                </h2>
+                {loadingPosts && <Loader2 className="w-4 h-4 animate-spin text-blue-600" />}
+              </div>
 
-            <div className="divide-y divide-gray-100 dark:divide-gray-700 max-h-[680px] overflow-y-auto">
-              {posts.length === 0 && !loadingPosts ? (
-                <p className="p-6 text-sm text-gray-500 dark:text-gray-400 text-center">
-                  No blog posts found yet. Create your first post!
-                </p>
-              ) : (
-                posts.map((post) => {
-                  const isSelected = editingPost.slug === post.slug && editingPost.sha === post.sha;
-                  return (
-                    <div
-                      key={post.slug}
-                      className={`p-4 transition-colors ${
-                        isSelected
-                          ? 'bg-blue-50/80 dark:bg-blue-900/20 border-l-4 border-blue-600'
-                          : 'hover:bg-gray-50 dark:hover:bg-gray-700/40'
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handleSelectPost(post)}
-                          className="text-left flex-1 space-y-1"
-                        >
-                          <div className="flex items-center space-x-2">
-                            <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                                post.published
-                                  ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'
-                                  : 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'
-                              }`}
-                            >
-                              {post.published ? 'Published' : 'Draft'}
-                            </span>
-                            <span className="text-[11px] text-gray-500 dark:text-gray-400">
-                              {post.date}
-                            </span>
-                          </div>
-                          <h3 className="font-bold text-sm text-gray-900 dark:text-white line-clamp-2">
-                            {post.title}
-                          </h3>
-                          <p className="text-xs text-blue-600 dark:text-blue-400">{post.category}</p>
-                        </button>
+              <div className="divide-y divide-gray-100 dark:divide-gray-800 max-h-[75vh] overflow-y-auto">
+                {posts.length === 0 && !loadingPosts ? (
+                  <p className="p-6 text-sm text-gray-500 dark:text-gray-400 text-center">
+                    No stories yet. Click &ldquo;New Story&rdquo; to begin!
+                  </p>
+                ) : (
+                  posts.map((post) => {
+                    const isSelected = editingPost.slug === post.slug && editingPost.sha === post.sha;
+                    return (
+                      <div
+                        key={post.slug}
+                        className={`p-3.5 transition-colors ${
+                          isSelected
+                            ? 'bg-blue-50/90 dark:bg-blue-900/20 border-l-4 border-blue-600'
+                            : 'hover:bg-gray-50 dark:hover:bg-gray-800/60'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleSelectPost(post)}
+                            className="text-left flex-1 space-y-1.5"
+                          >
+                            <div className="flex items-center space-x-2">
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                                  post.published
+                                    ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'
+                                    : 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'
+                                }`}
+                              >
+                                {post.published ? 'Live' : 'Draft'}
+                              </span>
+                              <span className="text-[11px] text-gray-400">{post.date}</span>
+                            </div>
+                            <h3 className="font-bold text-sm text-gray-900 dark:text-white line-clamp-2 leading-snug">
+                              {post.title}
+                            </h3>
+                            <p className="text-[11px] font-medium text-blue-600 dark:text-blue-400">
+                              {post.category}
+                            </p>
+                          </button>
 
-                        <button
-                          type="button"
-                          onClick={() => handleDeletePost(post)}
-                          aria-label={`Delete ${post.title}`}
-                          className="p-2 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeletePost(post)}
+                            aria-label={`Delete ${post.title}`}
+                            className="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          </aside>
+                    );
+                  })
+                )}
+              </div>
+            </aside>
+          )}
 
-          {/* Right Panel: Article Editor */}
+          {/* Main Writing Canvas */}
           <form
             onSubmit={handleSavePost}
-            className="lg:col-span-8 bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm p-6 space-y-6"
+            className={`${
+              sidebarOpen ? 'lg:col-span-8 xl:col-span-9' : 'lg:col-span-12 max-w-4xl mx-auto w-full'
+            } bg-white dark:bg-gray-900 rounded-2xl border border-gray-200/80 dark:border-gray-800 shadow-xs overflow-hidden`}
           >
-            <div className="flex items-center justify-between border-b border-gray-100 dark:border-gray-700 pb-4">
-              <h2 className="text-lg font-bold text-gray-900 dark:text-white">
-                {editingPost.sha ? 'Edit Blog Post' : 'Write New Blog Post'}
-              </h2>
-              <label className="inline-flex items-center space-x-2 cursor-pointer text-sm font-semibold text-gray-700 dark:text-gray-200">
-                <input
-                  type="checkbox"
-                  checked={editingPost.published}
-                  onChange={(e) =>
-                    setEditingPost((prev) => ({ ...prev, published: e.target.checked }))
-                  }
-                  className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500"
-                />
-                <span>Publish Live</span>
-              </label>
+            {/* Visual Cover Banner */}
+            <div className="relative h-56 sm:h-64 bg-gray-100 dark:bg-gray-800 group">
+              <img
+                src={resolvedCoverPreview}
+                alt="Story cover"
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent flex items-end justify-between p-5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="px-3 py-1 rounded-full text-xs font-bold bg-blue-600 text-white shadow-sm">
+                    {editingPost.category}
+                  </span>
+                  <span
+                    className={`px-3 py-1 rounded-full text-xs font-bold shadow-sm ${
+                      editingPost.published
+                        ? 'bg-emerald-500 text-white'
+                        : 'bg-amber-500 text-white'
+                    }`}
+                  >
+                    {editingPost.published ? 'Will Publish Live' : 'Draft Mode'}
+                  </span>
+                </div>
+
+                <div>
+                  <input
+                    ref={coverInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/gif"
+                    onChange={handleCoverUpload}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    disabled={uploadingCover}
+                    onClick={() => coverInputRef.current?.click()}
+                    className="inline-flex items-center space-x-2 px-4 py-2 rounded-xl text-xs font-bold bg-white/95 hover:bg-white text-gray-900 shadow-md transition-all"
+                  >
+                    {uploadingCover ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Upload className="w-4 h-4" />
+                    )}
+                    <span>{uploadingCover ? 'Uploading Cover...' : 'Change Cover Photo'}</span>
+                  </button>
+                </div>
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="md:col-span-2">
-                <label className="block text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300 mb-1.5">
-                  Article Title *
-                </label>
+            <div className="p-6 sm:p-8 space-y-6">
+              {/* Medium-Style Large Headline */}
+              <div>
                 <input
                   type="text"
                   required
                   value={editingPost.title}
                   onChange={(e) => handleTitleChange(e.target.value)}
-                  placeholder="e.g. WOPEDE Launches 2026 Tailoring Cohort in Nairobi"
-                  className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  placeholder="Enter your story headline..."
+                  className="w-full text-2xl sm:text-4xl font-extrabold text-gray-900 dark:text-white bg-transparent border-0 border-b border-transparent focus:border-blue-500 focus:outline-none pb-2 placeholder:text-gray-300 dark:placeholder:text-gray-600"
                 />
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300 mb-1.5">
-                  URL Slug *
-                </label>
-                <input
-                  type="text"
-                  required
-                  readOnly={Boolean(editingPost.sha)}
-                  value={editingPost.slug}
-                  onChange={(e) => {
-                    setSlugTouched(true);
-                    setEditingPost((prev) => ({ ...prev, slug: slugify(e.target.value) }));
-                  }}
-                  placeholder="wopede-launches-2026-cohort"
-                  className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60"
-                />
-              </div>
+              {/* Clean Story Metadata Row */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 p-4 rounded-xl bg-slate-50 dark:bg-gray-800/60 border border-gray-100 dark:border-gray-800">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1">
+                    Category
+                  </label>
+                  <select
+                    value={editingPost.category}
+                    onChange={(e) =>
+                      setEditingPost((prev) => ({ ...prev, category: e.target.value }))
+                    }
+                    className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    {CATEGORIES.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300 mb-1.5">
-                  Category
-                </label>
-                <select
-                  value={editingPost.category}
-                  onChange={(e) =>
-                    setEditingPost((prev) => ({ ...prev, category: e.target.value }))
-                  }
-                  className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  {CATEGORIES.map((cat) => (
-                    <option key={cat} value={cat}>
-                      {cat}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300 mb-1.5">
-                  Publish Date
-                </label>
-                <input
-                  type="date"
-                  required
-                  value={editingPost.date}
-                  onChange={(e) => setEditingPost((prev) => ({ ...prev, date: e.target.value }))}
-                  className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300 mb-1.5">
-                  Author
-                </label>
-                <input
-                  type="text"
-                  value={editingPost.author}
-                  onChange={(e) => setEditingPost((prev) => ({ ...prev, author: e.target.value }))}
-                  className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-
-              {/* Cover Image Upload & Preview */}
-              <div className="md:col-span-2 space-y-2">
-                <label className="block text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
-                  Cover Image
-                </label>
-                <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
-                  <img
-                    src={resolvedCoverPreview}
-                    alt="Cover preview"
-                    className="w-24 h-16 rounded-xl object-cover border border-gray-200 dark:border-gray-700 shrink-0"
-                  />
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1">
+                    Author
+                  </label>
                   <input
                     type="text"
-                    value={editingPost.coverImage}
+                    value={editingPost.author}
                     onChange={(e) =>
-                      setEditingPost((prev) => ({ ...prev, coverImage: e.target.value }))
+                      setEditingPost((prev) => ({ ...prev, author: e.target.value }))
                     }
-                    placeholder="/assets/waving.jpg"
-                    className="flex-1 w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1">
+                    Publish Date
+                  </label>
                   <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp,image/gif"
-                    onChange={handleImageUpload}
-                    className="hidden"
+                    type="date"
+                    required
+                    value={editingPost.date}
+                    onChange={(e) => setEditingPost((prev) => ({ ...prev, date: e.target.value }))}
+                    className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
-                  <button
-                    type="button"
-                    disabled={uploading}
-                    onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex items-center space-x-2 px-4 py-2.5 min-h-[44px] rounded-xl text-sm font-semibold bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-600 shrink-0"
-                  >
-                    {uploading ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : (
-                      <Upload className="w-4 h-4" />
-                    )}
-                    <span>{uploading ? 'Uploading...' : 'Upload Image'}</span>
-                  </button>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1">
+                    URL Slug
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    readOnly={Boolean(editingPost.sha)}
+                    value={editingPost.slug}
+                    onChange={(e) => {
+                      setSlugTouched(true);
+                      setEditingPost((prev) => ({ ...prev, slug: slugify(e.target.value) }));
+                    }}
+                    placeholder="story-url-slug"
+                    className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 read-only:opacity-60"
+                  />
                 </div>
               </div>
 
-              {/* Short Excerpt */}
-              <div className="md:col-span-2">
-                <label className="block text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300 mb-1.5">
-                  Short SEO Summary / Excerpt *
-                </label>
+              {/* SEO Excerpt */}
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-gray-300">
+                    Short SEO Summary (Shown on Google &amp; Social Media Cards) *
+                  </label>
+                  <span
+                    className={`text-xs font-medium ${
+                      editingPost.excerpt.length > 160 ? 'text-amber-600' : 'text-gray-400'
+                    }`}
+                  >
+                    {editingPost.excerpt.length} / 160 chars
+                  </span>
+                </div>
                 <textarea
                   required
                   rows={2}
                   value={editingPost.excerpt}
                   onChange={(e) => setEditingPost((prev) => ({ ...prev, excerpt: e.target.value }))}
-                  placeholder="One or two sentences summarizing the story for Google search & social media previews..."
-                  className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  placeholder="Write a crisp 1–2 sentence summary of this story..."
+                  className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-slate-50 dark:bg-gray-800/50 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
-            </div>
 
-            {/* Markdown Editor & Live Preview */}
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center space-x-1">
+              {/* Visual WYSIWYG Rich Text Editor */}
+              <RichTextEditor
+                postKey={editorPostKey}
+                value={editingPost.content}
+                onChange={(md) => setEditingPost((prev) => ({ ...prev, content: md }))}
+                onUploadImage={handleInlineUpload}
+                localPreviewMap={localPreviewMap}
+              />
+
+              {/* Bottom Action Bar */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-gray-100 dark:border-gray-800">
+                <label className="inline-flex items-center space-x-2.5 cursor-pointer text-sm font-semibold text-gray-700 dark:text-gray-200">
+                  <input
+                    type="checkbox"
+                    checked={editingPost.published}
+                    onChange={(e) =>
+                      setEditingPost((prev) => ({ ...prev, published: e.target.checked }))
+                    }
+                    className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500"
+                  />
+                  <span>Publish live to wopedecbo.org/blog</span>
+                </label>
+
+                <div className="flex items-center space-x-3">
                   <button
                     type="button"
-                    onClick={() => setEditorTab('write')}
-                    className={`px-3.5 py-1.5 rounded-lg text-xs font-bold ${
-                      editorTab === 'write'
-                        ? 'bg-blue-600 text-white'
-                        : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200'
-                    }`}
+                    onClick={() => setPreviewOpen(true)}
+                    className="inline-flex items-center space-x-1.5 px-5 py-2.5 min-h-[44px] rounded-xl font-semibold text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700"
                   >
-                    Write
+                    <Eye className="w-4 h-4" />
+                    <span>Preview Story</span>
                   </button>
+
                   <button
-                    type="button"
-                    onClick={() => setEditorTab('preview')}
-                    className={`px-3.5 py-1.5 rounded-lg text-xs font-bold ${
-                      editorTab === 'preview'
-                        ? 'bg-blue-600 text-white'
-                        : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200'
-                    }`}
+                    type="submit"
+                    disabled={saving}
+                    className="inline-flex items-center space-x-2 px-6 py-2.5 min-h-[44px] rounded-xl font-bold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-60 shadow-sm"
                   >
-                    Live Preview
+                    {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                    <span>
+                      {saving
+                        ? 'Saving to GitHub...'
+                        : editingPost.published
+                        ? 'Save & Publish'
+                        : 'Save Draft'}
+                    </span>
                   </button>
                 </div>
-
-                {editorTab === 'write' && (
-                  <div className="flex items-center space-x-1">
-                    <button
-                      type="button"
-                      onClick={() => insertMarkdown('## ', '')}
-                      aria-label="Insert heading"
-                      className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300"
-                    >
-                      <Heading2 className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => insertMarkdown('**', '**')}
-                      aria-label="Bold text"
-                      className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300"
-                    >
-                      <Bold className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => insertMarkdown('*', '*')}
-                      aria-label="Italic text"
-                      className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300"
-                    >
-                      <Italic className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => insertMarkdown('\n* ', '')}
-                      aria-label="Bullet list"
-                      className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300"
-                    >
-                      <List className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => insertMarkdown('[', '](https://www.wopedecbo.org)')}
-                      aria-label="Insert link"
-                      className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300"
-                    >
-                      <Link2 className="w-4 h-4" />
-                    </button>
-                    <input
-                      ref={inlineFileInputRef}
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp,image/gif"
-                      onChange={handleInlineImageUpload}
-                      className="hidden"
-                    />
-                    <button
-                      type="button"
-                      disabled={uploadingInline}
-                      onClick={() => inlineFileInputRef.current?.click()}
-                      aria-label="Upload and insert image inside blog"
-                      className="inline-flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-xs font-semibold"
-                    >
-                      {uploadingInline ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <ImagePlus className="w-4 h-4" />
-                      )}
-                      <span>{uploadingInline ? 'Uploading...' : 'Insert Image'}</span>
-                    </button>
-                  </div>
-                )}
               </div>
-
-              {editorTab === 'write' ? (
-                <textarea
-                  ref={contentRef}
-                  required
-                  rows={14}
-                  value={editingPost.content}
-                  onChange={(e) => setEditingPost((prev) => ({ ...prev, content: e.target.value }))}
-                  placeholder="Write your blog article here using Markdown (## headings, **bold**, * bullet lists)..."
-                  className="w-full px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-white text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              ) : (
-                <div
-                  className="min-h-[300px] p-6 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 prose dark:prose-invert max-w-none"
-                  dangerouslySetInnerHTML={{ __html: previewHtml }}
-                />
-              )}
-            </div>
-
-            <div className="flex items-center justify-end pt-2 border-t border-gray-100 dark:border-gray-700">
-              <button
-                type="submit"
-                disabled={saving}
-                className="inline-flex items-center space-x-2 px-6 py-3 min-h-[44px] rounded-xl font-bold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-60 shadow-sm"
-              >
-                {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                <span>
-                  {saving
-                    ? 'Saving to GitHub...'
-                    : editingPost.published
-                    ? 'Save & Publish Post'
-                    : 'Save Draft'}
-                </span>
-              </button>
             </div>
           </form>
         </div>
       </div>
+
+      {/* Full Story Preview Modal */}
+      {previewOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setPreviewOpen(false)}
+        >
+          <div
+            className="bg-white dark:bg-gray-900 rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-gray-200 dark:border-gray-800"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="sticky top-0 z-10 bg-white/95 dark:bg-gray-900/95 backdrop-blur-sm px-6 py-4 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between">
+              <span className="text-xs font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+                Live Article Preview
+              </span>
+              <button
+                type="button"
+                onClick={() => setPreviewOpen(false)}
+                aria-label="Close preview"
+                className="p-2 rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-6 sm:p-10 space-y-6">
+              <span className="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300">
+                {editingPost.category}
+              </span>
+              <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-900 dark:text-white leading-tight">
+                {editingPost.title || 'Untitled Story'}
+              </h2>
+              <p className="text-base text-gray-600 dark:text-gray-300">
+                {editingPost.excerpt}
+              </p>
+              <div className="flex flex-wrap items-center gap-4 text-sm text-gray-500 dark:text-gray-400">
+                <span className="inline-flex items-center space-x-1.5">
+                  <User className="w-4 h-4 text-blue-500" />
+                  <span>{editingPost.author}</span>
+                </span>
+                <span className="inline-flex items-center space-x-1.5">
+                  <Calendar className="w-4 h-4 text-blue-500" />
+                  <span>{editingPost.date}</span>
+                </span>
+              </div>
+              <img
+                src={resolvedCoverPreview}
+                alt={editingPost.title || 'Cover'}
+                className="w-full max-h-[420px] object-cover rounded-2xl shadow-md"
+              />
+              <div
+                className="article-prose text-gray-800 dark:text-gray-200 text-lg leading-relaxed"
+                dangerouslySetInnerHTML={{ __html: previewHtml }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
