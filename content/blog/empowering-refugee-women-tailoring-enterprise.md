@@ -2,7 +2,7 @@
 title: "Empowering Refugee Women Through Tailoring & Micro-Enterprise in Kenya"
 slug: "empowering-refugee-women-tailoring-enterprise"
 date: "2026-11-15"
-author: "Sandra Ndayishimiye"
+author: "WOPEDE Editorial Team"
 category: "Vocational Training"
 coverImage: "/assets/sewing.jpg"
 excerpt: "How WOPEDE's six-month tailoring and entrepreneurship cohort is helping displaced women launch self-reliant businesses across Nairobi and Kitengela."
@@ -16,9 +16,13 @@ Across urban settlements in Nairobi and Kitengela, displaced women often arrive 
 Each cohort spends six months training on industrial sewing machines, learning pattern drafting, garment finishing, embroidery, and custom uniform production. Rather than stopping at technical instruction, graduates also complete financial literacy modules developed alongside partners such as **Inkomoko** and **Re:Build**.
 
 ### What Graduates Receive
-* **Practical Trade Mastery**: Daily supervised workshop hours producing school uniforms, cultural attire, and artisanal bags.
-* **Business & Financial Literacy**: Bookkeeping, pricing, savings circles, and customer acquisition skills.
-* **Market Access**: Direct placement into WOPEDE's ethical craft marketplace and local community exhibitions.
+
+*   **Practical Trade Mastery**: Daily supervised workshop hours producing school uniforms, cultural attire, and artisanal bags.
+    
+*   **Business & Financial Literacy**: Bookkeeping, pricing, savings circles, and customer acquisition skills.
+    
+*   **Market Access**: Direct placement into WOPEDE's ethical craft marketplace and local community exhibitions.
+    
 
 ## Building Long-Term Dignity
 
