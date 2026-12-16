@@ -21,6 +21,7 @@ import {
   Heading2,
   List,
   Link2,
+  ImagePlus,
 } from 'lucide-react';
 import SeoHead from '../components/SeoHead';
 
@@ -76,11 +77,13 @@ export default function Admin() {
 
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadingInline, setUploadingInline] = useState(false);
   const [localPreviewMap, setLocalPreviewMap] = useState({});
   const [statusMessage, setStatusMessage] = useState(null);
   const [errorMessage, setErrorMessage] = useState(null);
 
   const fileInputRef = useRef(null);
+  const inlineFileInputRef = useRef(null);
   const contentRef = useRef(null);
 
   useEffect(() => {
@@ -186,6 +189,31 @@ export default function Admin() {
     }));
   }
 
+  async function uploadImageFile(file) {
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error('Could not read selected image file.'));
+      reader.readAsDataURL(file);
+    });
+
+    const res = await fetch('/api/upload', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({
+        filename: file.name,
+        contentBase64: dataUrl,
+      }),
+    });
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Image upload failed.');
+
+    setLocalPreviewMap((prev) => ({ ...prev, [data.url]: dataUrl }));
+    return data;
+  }
+
   async function handleImageUpload(e) {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -195,34 +223,55 @@ export default function Admin() {
     setStatusMessage(null);
 
     try {
-      const dataUrl = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = () => reject(new Error('Could not read selected image file.'));
-        reader.readAsDataURL(file);
-      });
-
-      const res = await fetch('/api/upload', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({
-          filename: file.name,
-          contentBase64: dataUrl,
-        }),
-      });
-
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Image upload failed.');
-
-      setLocalPreviewMap((prev) => ({ ...prev, [data.url]: dataUrl }));
+      const data = await uploadImageFile(file);
       setEditingPost((prev) => ({ ...prev, coverImage: data.url }));
-      setStatusMessage(`Uploaded ${data.filename} to GitHub (${data.url}).`);
+      setStatusMessage(`Uploaded cover image ${data.filename} to GitHub (${data.url}).`);
     } catch (err) {
       setErrorMessage(err.message);
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  }
+
+  async function handleInlineImageUpload(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingInline(true);
+    setErrorMessage(null);
+    setStatusMessage(null);
+
+    try {
+      const data = await uploadImageFile(file);
+      const altText = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ') || 'WOPEDE story image';
+      const markdownImage = `\n![${altText}](${data.url})\n`;
+      const textarea = contentRef.current;
+
+      if (textarea) {
+        const start = textarea.selectionStart ?? (editingPost.content || '').length;
+        const end = textarea.selectionEnd ?? start;
+        const text = editingPost.content || '';
+        const nextContent = text.slice(0, start) + markdownImage + text.slice(end);
+        setEditingPost((prev) => ({ ...prev, content: nextContent }));
+        setTimeout(() => {
+          textarea.focus();
+          const cursor = start + markdownImage.length;
+          textarea.setSelectionRange(cursor, cursor);
+        }, 0);
+      } else {
+        setEditingPost((prev) => ({
+          ...prev,
+          content: `${prev.content || ''}${markdownImage}`,
+        }));
+      }
+
+      setStatusMessage(`Uploaded & inserted ${data.filename} into the article body.`);
+    } catch (err) {
+      setErrorMessage(err.message);
+    } finally {
+      setUploadingInline(false);
+      if (inlineFileInputRef.current) inlineFileInputRef.current.value = '';
     }
   }
 
@@ -307,8 +356,12 @@ export default function Admin() {
   }
 
   const previewHtml = useMemo(() => {
-    return marked.parse(editingPost.content || '*Nothing written yet...*');
-  }, [editingPost.content]);
+    let md = editingPost.content || '*Nothing written yet...*';
+    for (const [assetPath, dataUrl] of Object.entries(localPreviewMap)) {
+      md = md.split(assetPath).join(dataUrl);
+    }
+    return marked.parse(md);
+  }, [editingPost.content, localPreviewMap]);
 
   const resolvedCoverPreview =
     localPreviewMap[editingPost.coverImage] || editingPost.coverImage || '/assets/waving.jpg';
@@ -779,6 +832,27 @@ export default function Admin() {
                       className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300"
                     >
                       <Link2 className="w-4 h-4" />
+                    </button>
+                    <input
+                      ref={inlineFileInputRef}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/gif"
+                      onChange={handleInlineImageUpload}
+                      className="hidden"
+                    />
+                    <button
+                      type="button"
+                      disabled={uploadingInline}
+                      onClick={() => inlineFileInputRef.current?.click()}
+                      aria-label="Upload and insert image inside blog"
+                      className="inline-flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-xs font-semibold"
+                    >
+                      {uploadingInline ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <ImagePlus className="w-4 h-4" />
+                      )}
+                      <span>{uploadingInline ? 'Uploading...' : 'Insert Image'}</span>
                     </button>
                   </div>
                 )}
