@@ -55,13 +55,13 @@ export default function Footer() {
           <div>
             <h4 className="text-white font-semibold text-sm uppercase tracking-wider mb-4">Quick Links</h4>
             <ul className="space-y-2.5 text-sm">
-              <li><Link to="/about" className="hover:text-blue-400 transition-colors">About Our Story</Link></li>
-              <li><Link to="/programs" className="hover:text-blue-400 transition-colors">Vocational Programs</Link></li>
+              <li><a href="/about" className="hover:text-blue-400 transition-colors">About Our Story</a></li>
+              <li><a href="/programs" className="hover:text-blue-400 transition-colors">Vocational Programs</a></li>
               <li><Link to="/blog" className="hover:text-blue-400 transition-colors">News &amp; Impact Blog</Link></li>
-              <li><Link to="/products" className="hover:text-blue-400 transition-colors">Artisanal Products</Link></li>
-              <li><Link to="/impact" className="hover:text-blue-400 transition-colors">Our Impact</Link></li>
-              <li><Link to="/partners" className="hover:text-blue-400 transition-colors">Partnerships</Link></li>
-              <li><Link to="/gallery" className="hover:text-blue-400 transition-colors">Community Gallery</Link></li>
+              <li><a href="/products" className="hover:text-blue-400 transition-colors">Artisanal Products</a></li>
+              <li><a href="/impact" className="hover:text-blue-400 transition-colors">Our Impact</a></li>
+              <li><a href="/partners" className="hover:text-blue-400 transition-colors">Partnerships</a></li>
+              <li><a href="/gallery" className="hover:text-blue-400 transition-colors">Community Gallery</a></li>
             </ul>
           </div>
 
@@ -88,13 +88,13 @@ export default function Footer() {
             <p className="text-sm text-gray-400">
               Every contribution helps a woman gain independence, heal trauma, and support her family.
             </p>
-            <Link
-              to="/contact"
+            <a
+              href="/contact"
               className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-xl font-semibold text-sm text-white bg-blue-600 hover:bg-blue-500 shadow-md transition-all"
             >
               <Heart className="w-4 h-4" />
               <span>Get Involved</span>
-            </Link>
+            </a>
           </div>
         </div>
 

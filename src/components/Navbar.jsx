@@ -52,7 +52,7 @@ export default function Navbar() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between">
           {/* Brand Logo */}
-          <Link to="/" className="flex items-center space-x-3 group">
+          <a href="/" className="flex items-center space-x-3 group">
             <img
               src="/assets/logo.png"
               alt="WOPEDE Logo"
@@ -68,23 +68,33 @@ export default function Navbar() {
                 Peace & Development
               </span>
             </div>
-          </Link>
+          </a>
 
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center space-x-1 lg:space-x-2">
-            {navLinks.map((link) => (
-              <Link
-                key={link.path}
-                to={link.path}
-                className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                  isActive(link.path)
-                    ? 'text-blue-600 dark:text-blue-400 font-semibold'
-                    : 'text-gray-700 dark:text-gray-200 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50/50 dark:hover:bg-gray-800'
-                }`}
-              >
-                {link.name}
-              </Link>
-            ))}
+            {navLinks.map((link) =>
+              link.path === '/blog' ? (
+                <Link
+                  key={link.path}
+                  to={link.path}
+                  className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                    isActive(link.path)
+                      ? 'text-blue-600 dark:text-blue-400 font-semibold'
+                      : 'text-gray-700 dark:text-gray-200 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50/50 dark:hover:bg-gray-800'
+                  }`}
+                >
+                  {link.name}
+                </Link>
+              ) : (
+                <a
+                  key={link.path}
+                  href={link.path}
+                  className="px-3 py-2 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-200 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50/50 dark:hover:bg-gray-800 transition-colors"
+                >
+                  {link.name}
+                </a>
+              )
+            )}
 
             {/* Dropdown for More */}
             <div className="relative">
@@ -109,18 +119,14 @@ export default function Navbar() {
                   {moreLinks.map((sub) => {
                     const SubIcon = sub.icon;
                     return (
-                      <Link
+                      <a
                         key={sub.path}
-                        to={sub.path}
-                        className={`flex items-center space-x-2 px-4 py-2 text-sm transition-colors ${
-                          isActive(sub.path)
-                            ? 'bg-blue-50 dark:bg-gray-700 text-blue-600 dark:text-blue-400 font-semibold'
-                            : 'text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700'
-                        }`}
+                        href={sub.path}
+                        className="flex items-center space-x-2 px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
                       >
                         <SubIcon className="w-4 h-4 text-blue-500" />
                         <span>{sub.name}</span>
-                      </Link>
+                      </a>
                     );
                   })}
                 </div>
@@ -130,13 +136,13 @@ export default function Navbar() {
             {/* Theme Toggle & Donate */}
             <div className="flex items-center space-x-2 pl-3 border-l border-gray-200 dark:border-gray-700">
               <ThemeToggle />
-              <Link
-                to="/contact"
+              <a
+                href="/contact"
                 className="inline-flex items-center space-x-1.5 px-4 py-2 rounded-full text-sm font-semibold text-white bg-gradient-to-r from-blue-600 to-sky-600 hover:from-blue-700 hover:to-sky-700 shadow-sm transition-all hover:shadow"
               >
                 <Heart className="w-4 h-4 text-white" />
                 <span>Support Us</span>
-              </Link>
+              </a>
             </div>
           </div>
 
@@ -159,41 +165,51 @@ export default function Navbar() {
       {/* Mobile Drawer */}
       {isOpen && (
         <div className="md:hidden bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 px-4 pt-2 pb-6 space-y-2">
-          {navLinks.map((link) => (
-            <Link
-              key={link.path}
-              to={link.path}
-              className={`block px-3 py-2 rounded-lg text-base font-medium ${
-                isActive(link.path)
-                  ? 'bg-blue-50 dark:bg-gray-800 text-blue-600 dark:text-blue-400 font-semibold'
-                  : 'text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800'
-              }`}
-            >
-              {link.name}
-            </Link>
-          ))}
+          {navLinks.map((link) =>
+            link.path === '/blog' ? (
+              <Link
+                key={link.path}
+                to={link.path}
+                className={`block px-3 py-2 rounded-lg text-base font-medium ${
+                  isActive(link.path)
+                    ? 'bg-blue-50 dark:bg-gray-800 text-blue-600 dark:text-blue-400 font-semibold'
+                    : 'text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800'
+                }`}
+              >
+                {link.name}
+              </Link>
+            ) : (
+              <a
+                key={link.path}
+                href={link.path}
+                className="block px-3 py-2 rounded-lg text-base font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800"
+              >
+                {link.name}
+              </a>
+            )
+          )}
           <div className="pt-2 border-t border-gray-100 dark:border-gray-800">
             <span className="block px-3 py-1 text-xs uppercase tracking-wider text-gray-400 font-semibold">
               More Pages
             </span>
             {moreLinks.map((sub) => (
-              <Link
+              <a
                 key={sub.path}
-                to={sub.path}
+                href={sub.path}
                 className="block px-3 py-2 rounded-lg text-base font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800"
               >
                 {sub.name}
-              </Link>
+              </a>
             ))}
           </div>
           <div className="pt-4">
-            <Link
-              to="/contact"
+            <a
+              href="/contact"
               className="w-full flex items-center justify-center space-x-2 px-4 py-2.5 rounded-xl font-semibold text-white bg-blue-600 hover:bg-blue-700"
             >
               <Heart className="w-4 h-4" />
               <span>Support Us</span>
-            </Link>
+            </a>
           </div>
         </div>
       )}
