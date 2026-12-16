@@ -73,6 +73,10 @@ export default function Products() {
                 <img
                   src={prod.image}
                   alt={prod.name}
+                  width="320"
+                  height="224"
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
                 />
               </div>
@@ -90,10 +94,11 @@ export default function Products() {
                     {prod.price}
                   </span>
                   <a
-                    href="mailto:wopedecbo223@gmail.com?subject=Inquiry about product"
-                    className="inline-flex items-center space-x-1 text-xs font-semibold px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-300 hover:bg-blue-100"
+                    href={`mailto:wopedecbo223@gmail.com?subject=Inquiry about ${encodeURIComponent(prod.name)}`}
+                    aria-label={`Inquire about ${prod.name}`}
+                    className="inline-flex items-center space-x-1 text-xs font-semibold px-3 py-2 min-h-[44px] rounded-lg bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-300 hover:bg-blue-100"
                   >
-                    <ShoppingBag className="w-3.5 h-3.5" />
+                    <ShoppingBag className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Inquire</span>
                   </a>
                 </div>

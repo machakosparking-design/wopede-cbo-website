@@ -27,6 +27,7 @@ export default function Navbar() {
     { name: 'About', path: '/about' },
     { name: 'Programs', path: '/programs' },
     { name: 'Products', path: '/products' },
+    { name: 'Blog', path: '/blog' },
     { name: 'Contact', path: '/contact' },
   ];
 
@@ -55,7 +56,9 @@ export default function Navbar() {
             <img
               src="/assets/logo.png"
               alt="WOPEDE Logo"
-              className="h-10 w-auto object-contain transition-transform duration-300 group-hover:scale-105"
+              width="40"
+              height="40"
+              className="h-10 w-10 object-contain transition-transform duration-300 group-hover:scale-105"
             />
             <div className="flex flex-col">
               <span className="font-extrabold text-xl tracking-tight text-blue-900 dark:text-blue-400">
@@ -86,15 +89,19 @@ export default function Navbar() {
             {/* Dropdown for More */}
             <div className="relative">
               <button
+                type="button"
+                aria-expanded={dropdownOpen}
+                aria-haspopup="true"
+                aria-label="More pages menu"
                 onClick={() => setDropdownOpen(!dropdownOpen)}
-                className={`flex items-center space-x-1 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                className={`flex items-center space-x-1 px-3 py-2 min-h-[44px] rounded-lg text-sm font-medium transition-colors ${
                   moreLinks.some((l) => isActive(l.path))
                     ? 'text-blue-600 dark:text-blue-400 font-semibold'
                     : 'text-gray-700 dark:text-gray-200 hover:text-blue-600 dark:hover:text-blue-400'
                 }`}
               >
                 <span>More</span>
-                <ChevronDown className="w-4 h-4 ml-0.5" />
+                <ChevronDown className="w-4 h-4 ml-0.5" aria-hidden="true" />
               </button>
 
               {dropdownOpen && (
@@ -137,11 +144,13 @@ export default function Navbar() {
           <div className="flex items-center space-x-2 md:hidden">
             <ThemeToggle />
             <button
+              type="button"
               onClick={() => setIsOpen(!isOpen)}
-              className="p-2 rounded-lg text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800"
-              aria-label="Toggle menu"
+              className="p-2.5 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800"
+              aria-label={isOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={isOpen}
             >
-              {isOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+              {isOpen ? <X className="w-6 h-6" aria-hidden="true" /> : <Menu className="w-6 h-6" aria-hidden="true" />}
             </button>
           </div>
         </div>

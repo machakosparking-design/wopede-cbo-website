@@ -47,6 +47,10 @@ export default function Gallery() {
                 <img
                   src={item.src}
                   alt={item.title}
+                  width="320"
+                  height="256"
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
               ) : (
@@ -79,10 +83,12 @@ export default function Gallery() {
             onClick={(e) => e.stopPropagation()}
           >
             <button
+              type="button"
+              aria-label="Close media preview"
               onClick={() => setSelectedMedia(null)}
-              className="absolute top-4 right-4 z-10 p-2 rounded-full bg-black/50 text-white hover:bg-black/70"
+              className="absolute top-4 right-4 z-10 p-2.5 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80"
             >
-              <X className="w-5 h-5" />
+              <X className="w-5 h-5" aria-hidden="true" />
             </button>
             <div className="p-2">
               {selectedMedia.type === 'image' ? (

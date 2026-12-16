@@ -1,0 +1,34 @@
+backend:
+  name: github
+  repo: machakosparking-design/wopede-cbo-website
+  branch: source
+  # Matches your deployed Cloudflare Pages URL (change to *.pages.dev if testing before custom domain cutover)
+  base_url: https://www.wopedecbo.org
+  auth_endpoint: api/auth
+
+site_url: https://www.wopedecbo.org
+display_url: https://www.wopedecbo.org
+logo_url: /assets/logo.png
+
+media_folder: "public/assets/blog"
+public_folder: "/assets/blog"
+
+collections:
+  - name: "blog"
+    label: "Blog & Impact Stories"
+    label_singular: "Blog Post"
+    folder: "content/blog"
+    create: true
+    slug: "{{slug}}"
+    summary: "{{title}} ({{date}})"
+    sortable_fields: ["date", "title", "category"]
+    fields:
+      - { label: "Title", name: "title", widget: "string", required: true }
+      - { label: "URL Slug", name: "slug", widget: "string", required: true, hint: "Lowercase words separated by hyphens, e.g. women-tailoring-cohort-2026" }
+      - { label: "Publish Date", name: "date", widget: "datetime", date_format: "YYYY-MM-DD", time_format: false, format: "YYYY-MM-DD" }
+      - { label: "Author", name: "author", widget: "string", default: "WOPEDE Editorial Team" }
+      - { label: "Category", name: "category", widget: "select", options: ["Vocational Training", "Peacebuilding", "Artisan Stories", "Community Events", "Partnerships", "Impact Updates"], default: "Impact Updates" }
+      - { label: "Cover Image", name: "coverImage", widget: "image", required: false, default: "/assets/waving.jpg" }
+      - { label: "Short Excerpt (SEO Summary)", name: "excerpt", widget: "text", required: true }
+      - { label: "Published", name: "published", widget: "boolean", default: true }
+      - { label: "Article Body", name: "body", widget: "markdown", required: true }

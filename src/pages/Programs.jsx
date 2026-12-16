@@ -38,6 +38,10 @@ export default function Programs() {
                   <img
                     src={prog.image}
                     alt={prog.title}
+                    width="600"
+                    height="384"
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover"
                   />
                 </div>
@@ -61,7 +65,11 @@ export default function Programs() {
                         <img
                           key={i}
                           src={img}
-                          alt="Training snapshot"
+                          alt={`${prog.title} snapshot ${i + 1}`}
+                          width="80"
+                          height="64"
+                          loading="lazy"
+                          decoding="async"
                           className="w-20 h-16 rounded-lg object-cover shrink-0 border border-gray-200 dark:border-gray-700 shadow-xs"
                         />
                       ))}

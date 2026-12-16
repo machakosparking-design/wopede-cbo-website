@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Mail, MapPin, Heart } from 'lucide-react';
+import { Mail, MapPin, Heart, Facebook, Twitter, Youtube } from 'lucide-react';
 import { siteData } from '../data/siteData';
 
 export default function Footer() {
@@ -13,13 +13,42 @@ export default function Footer() {
           {/* Column 1: About */}
           <div className="space-y-4">
             <div className="flex items-center space-x-3">
-              <img src="/assets/logo.png" alt="WOPEDE Logo" className="h-10 w-auto" />
+              <img src="/assets/logo.png" alt="WOPEDE Logo" width="40" height="40" loading="lazy" className="h-10 w-10 object-contain" />
               <span className="font-extrabold text-xl text-white tracking-tight">WOPEDE</span>
             </div>
             <p className="text-sm text-gray-400 leading-relaxed">
               Empowering refugee women, youth, and survivors of violence through vocational training,
               peacebuilding, and sustainable livelihoods in Kenya.
             </p>
+            <div className="flex items-center space-x-3 pt-1">
+              <a
+                href={organization.socials.facebook}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Follow WOPEDE on Facebook"
+                className="p-2.5 rounded-lg bg-slate-800 text-gray-300 hover:text-white hover:bg-blue-600 transition-colors"
+              >
+                <Facebook className="w-4 h-4" aria-hidden="true" />
+              </a>
+              <a
+                href={organization.socials.twitter}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Follow WOPEDE on X (Twitter)"
+                className="p-2.5 rounded-lg bg-slate-800 text-gray-300 hover:text-white hover:bg-sky-500 transition-colors"
+              >
+                <Twitter className="w-4 h-4" aria-hidden="true" />
+              </a>
+              <a
+                href={organization.socials.youtube}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Subscribe to WOPEDE on YouTube"
+                className="p-2.5 rounded-lg bg-slate-800 text-gray-300 hover:text-white hover:bg-red-600 transition-colors"
+              >
+                <Youtube className="w-4 h-4" aria-hidden="true" />
+              </a>
+            </div>
           </div>
 
           {/* Column 2: Quick Links */}
@@ -28,6 +57,7 @@ export default function Footer() {
             <ul className="space-y-2.5 text-sm">
               <li><Link to="/about" className="hover:text-blue-400 transition-colors">About Our Story</Link></li>
               <li><Link to="/programs" className="hover:text-blue-400 transition-colors">Vocational Programs</Link></li>
+              <li><Link to="/blog" className="hover:text-blue-400 transition-colors">News &amp; Impact Blog</Link></li>
               <li><Link to="/products" className="hover:text-blue-400 transition-colors">Artisanal Products</Link></li>
               <li><Link to="/impact" className="hover:text-blue-400 transition-colors">Our Impact</Link></li>
               <li><Link to="/partners" className="hover:text-blue-400 transition-colors">Partnerships</Link></li>

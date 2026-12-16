@@ -60,6 +60,10 @@ export default function About() {
                   <img
                     src={member.image}
                     alt={member.name}
+                    width="320"
+                    height="256"
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover object-top hover:scale-105 transition-transform duration-500"
                   />
                 </div>

@@ -12,6 +12,8 @@ import Gallery from './pages/Gallery';
 import Impact from './pages/Impact';
 import Partners from './pages/Partners';
 import Contact from './pages/Contact';
+import Blog from './pages/Blog';
+import BlogPost from './pages/BlogPost';
 import NotFound from './pages/NotFound';
 
 const queryClient = new QueryClient();
@@ -28,6 +30,8 @@ export default function App() {
               <Route path="/about" element={<About />} />
               <Route path="/programs" element={<Programs />} />
               <Route path="/products" element={<Products />} />
+              <Route path="/blog" element={<Blog />} />
+              <Route path="/blog/:slug" element={<BlogPost />} />
               <Route path="/gallery" element={<Gallery />} />
               <Route path="/impact" element={<Impact />} />
               <Route path="/partners" element={<Partners />} />
