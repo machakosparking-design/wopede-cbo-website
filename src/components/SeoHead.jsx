@@ -16,13 +16,16 @@ function setMetaTag(selector, attrName, attrValue, content) {
 export default function SeoHead({
   title,
   description,
+  keywords,
   path = '/',
   image = '/assets/logo.png',
   type = 'website',
   noIndex = false,
+  exactTitle = false,
+  jsonLd = null,
 }) {
   useEffect(() => {
-    const fullTitle = title.includes('WOPEDE') ? title : `${title} | WOPEDE CBO`;
+    const fullTitle = exactTitle || title.includes('WOPEDE') ? title : `${title} | WOPEDE CBO`;
     const canonicalUrl = `${SITE_URL}${path.startsWith('/') ? path : `/${path}`}`;
     const absoluteImage = image.startsWith('http')
       ? image
@@ -43,6 +46,10 @@ export default function SeoHead({
       setMetaTag('meta[name="twitter:description"]', 'name', 'twitter:description', description);
     }
 
+    if (keywords) {
+      setMetaTag('meta[name="keywords"]', 'name', 'keywords', keywords);
+    }
+
     setMetaTag('meta[property="og:title"]', 'property', 'og:title', fullTitle);
     setMetaTag('meta[property="og:type"]', 'property', 'og:type', type);
     setMetaTag('meta[property="og:url"]', 'property', 'og:url', canonicalUrl);
@@ -57,7 +64,20 @@ export default function SeoHead({
       document.head.appendChild(canonical);
     }
     canonical.setAttribute('href', canonicalUrl);
-  }, [title, description, path, image, type]);
+
+    const existingLd = document.getElementById('wopede-jsonld');
+    if (jsonLd) {
+      const script = existingLd || document.createElement('script');
+      script.id = 'wopede-jsonld';
+      script.type = 'application/ld+json';
+      script.textContent = JSON.stringify(jsonLd);
+      if (!existingLd) {
+        document.head.appendChild(script);
+      }
+    } else if (existingLd) {
+      existingLd.remove();
+    }
+  }, [title, description, keywords, path, image, type, noIndex, exactTitle, jsonLd]);
 
   return null;
 }

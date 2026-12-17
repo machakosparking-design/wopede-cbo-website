@@ -34,13 +34,14 @@ function generateSitemapPlugin() {
           if (!file.endsWith('.md')) continue;
           const raw = fs.readFileSync(path.join(blogDir, file), 'utf8');
           const slugMatch = raw.match(/^slug:\s*["']?([^"'\r\n]+)["']?/m);
+          const dateModMatch = raw.match(/^dateModified:\s*["']?([^"'\r\n]+)["']?/m);
           const dateMatch = raw.match(/^date:\s*["']?([^"'\r\n]+)["']?/m);
           const publishedMatch = raw.match(/^published:\s*(true|false)/m);
 
           if (publishedMatch && publishedMatch[1] === 'false') continue;
 
           const slug = slugMatch ? slugMatch[1].trim() : file.replace(/\.md$/, '');
-          const lastmod = dateMatch ? dateMatch[1].trim() : today;
+          const lastmod = (dateModMatch ? dateModMatch[1] : dateMatch ? dateMatch[1] : today).trim();
           blogRoutes.push({
             path: `/blog/${slug}`,
             lastmod,

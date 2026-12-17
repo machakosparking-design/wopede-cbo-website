@@ -99,7 +99,7 @@ export default function Blog() {
                 <Link to={`/blog/${post.slug}`} className="block h-56 overflow-hidden bg-gray-100 dark:bg-gray-700">
                   <img
                     src={post.coverImage}
-                    alt={post.title}
+                    alt={post.coverImageAlt || post.title}
                     width="640"
                     height="360"
                     loading="lazy"

@@ -37,6 +37,35 @@ export default function BlogPost() {
   const shareUrl = `https://www.wopedecbo.org/blog/${post.slug}`;
   const encodedUrl = encodeURIComponent(shareUrl);
   const encodedTitle = encodeURIComponent(post.title);
+  const absoluteCover = post.coverImage.startsWith('http')
+    ? post.coverImage
+    : `https://www.wopedecbo.org${post.coverImage.startsWith('/') ? post.coverImage : `/${post.coverImage}`}`;
+
+  const blogPostingJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: post.title,
+    description: post.metaDescription || post.excerpt,
+    image: absoluteCover,
+    author: {
+      '@type': 'Organization',
+      name: post.author,
+    },
+    publisher: {
+      '@type': 'Organization',
+      name: 'WOPEDE CBO',
+      logo: {
+        '@type': 'ImageObject',
+        url: 'https://www.wopedecbo.org/assets/logo.png',
+      },
+    },
+    datePublished: post.date,
+    dateModified: post.dateModified || post.date,
+    mainEntityOfPage: {
+      '@type': 'WebPage',
+      '@id': shareUrl,
+    },
+  };
 
   const handleCopyLink = async () => {
     try {
@@ -51,11 +80,14 @@ export default function BlogPost() {
   return (
     <article className="pt-28 pb-20 min-h-screen bg-white dark:bg-gray-900">
       <SeoHead
-        title={post.title}
-        description={post.excerpt}
+        title={post.seoTitle || post.title}
+        description={post.metaDescription || post.excerpt}
+        keywords={post.keywords}
         path={`/blog/${post.slug}`}
         image={post.coverImage}
         type="article"
+        exactTitle
+        jsonLd={blogPostingJsonLd}
       />
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
@@ -104,7 +136,7 @@ export default function BlogPost() {
         <div className="rounded-2xl overflow-hidden shadow-lg border border-gray-100 dark:border-gray-800">
           <img
             src={post.coverImage}
-            alt={post.title}
+            alt={post.coverImageAlt || post.title}
             width="1200"
             height="675"
             className="w-full max-h-[480px] object-cover"
