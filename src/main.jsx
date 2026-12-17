@@ -24,6 +24,15 @@ if (isBlogOrAdmin) {
   link.href = '/original/index--I1mYjd_.css';
   document.head.appendChild(link);
 
+  // Ensure every client-side route change (including navbar links) in the original SPA scrolls to top
+  const scrollToTop = () => window.scrollTo(0, 0);
+  const origPushState = window.history.pushState;
+  window.history.pushState = function (...args) {
+    origPushState.apply(this, args);
+    scrollToTop();
+  };
+  window.addEventListener('popstate', scrollToTop);
+
   // Intercept clicks on /blog or /admin links inside the original SPA so they load our Blog/Admin app
   document.addEventListener(
     'click',
@@ -40,6 +49,10 @@ if (isBlogOrAdmin) {
         e.preventDefault();
         e.stopPropagation();
         window.location.assign(href);
+        return;
+      }
+      if (href && href.startsWith('/')) {
+        requestAnimationFrame(scrollToTop);
       }
     },
     true
