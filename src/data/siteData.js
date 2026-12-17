@@ -4,7 +4,7 @@ export const siteData = {
     fullName: "Women for Peace and Development CBO",
     tagline: "Empowering Women, Transforming Communities, Building Peace",
     email: "wopedecbo223@gmail.com",
-    location: "Olive Business Center, Suite SD1, Nairobi, Kenya",
+    location: "Olive Business Center, Suite SD1, Kitengela, Kenya",
     phone: "+254 700 000000",
     description: "WOPEDE is a community-based organization located in Kenya dedicated to empowering refugee women, youth, and survivors of gender-based violence through economic self-reliance, vocational skills training, and peace-building initiatives.",
     socials: {
